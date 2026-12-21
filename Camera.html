@@ -1,0 +1,1275 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#080b12">
+<meta name="author" content="Alfaiz">
+<title>ASCII VISION RGB — Studio Edition</title>
+
+<style>
+:root {
+    --bg: #080b12;
+    --panel: rgba(15,21,33,.96);
+    --border: rgba(255,255,255,.12);
+    --text: #f5f7ff;
+    --muted: #929bad;
+    --cyan: #38d9ff;
+    --blue: #637cff;
+    --red: #ff526c;
+    --green: #43e0a0;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    overscroll-behavior: none;
+}
+
+button, input {
+    font: inherit;
+}
+
+button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+}
+
+#canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: #000;
+}
+
+#video {
+    display: none;
+}
+
+.shade {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(0,0,0,.58),
+        transparent 25%,
+        transparent 65%,
+        rgba(0,0,0,.55)
+    );
+}
+
+/* HEADER */
+
+header {
+    position: fixed;
+    z-index: 5;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 18px;
+    pointer-events: none;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.logo {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: linear-gradient(135deg,var(--cyan),var(--blue));
+    color: #071019;
+    font-weight: 900;
+    font-size: 22px;
+}
+
+.brand-title {
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 1.6px;
+}
+
+.brand-sub {
+    font-size: 9px;
+    color: #a5afc0;
+    margin-top: 5px;
+    letter-spacing: 2px;
+}
+
+.live-tag {
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: rgba(0,0,0,.35);
+}
+
+/* CENTER MESSAGE */
+
+#message {
+    position: fixed;
+    z-index: 3;
+    left: 50%;
+    top: 42%;
+    transform: translate(-50%,-50%);
+    width: 90%;
+    max-width: 400px;
+    text-align: center;
+    pointer-events: none;
+}
+
+.message-symbol {
+    font-size: 45px;
+    color: var(--cyan);
+    margin-bottom: 14px;
+}
+
+#message h2 {
+    font-size: 24px;
+    letter-spacing: 2px;
+}
+
+#message p {
+    margin-top: 12px;
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--muted);
+}
+
+/* CONTROL PANEL */
+
+.panel {
+    position: fixed;
+    z-index: 10;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(850px,calc(100% - 20px));
+    max-height: 85dvh;
+    padding: 0 16px 15px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 20px 20px 0 0;
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 -12px 50px rgba(0,0,0,.4);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform .35s cubic-bezier(.2,.8,.2,1);
+}
+
+/* CLOSED PANEL SHOWS ONLY HANDLE */
+
+.panel:not(.open) {
+    transform: translate(-50%,calc(100% - 55px));
+}
+
+/* SWIPE HANDLE */
+
+.menu-handle {
+    flex: 0 0 auto;
+    min-height: 55px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.handle-bar {
+    width: 42px;
+    height: 4px;
+    border-radius: 5px;
+    background: #78849a;
+}
+
+.handle-label {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1.7px;
+    color: var(--cyan);
+}
+
+/* SCROLLABLE MENU CONTENT */
+
+.panel-content {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: #39465c transparent;
+}
+
+.panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 2px 0 14px;
+}
+
+.heading {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    color: var(--muted);
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #657084;
+}
+
+.dot.live {
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+}
+
+.dot.recording {
+    background: var(--red);
+    box-shadow: 0 0 10px var(--red);
+    animation: blink 1s infinite;
+}
+
+@keyframes blink {
+    50% { opacity: .3; }
+}
+
+/* BUTTONS */
+
+.button-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 9px;
+}
+
+.btn {
+    min-width: 0;
+    min-height: 45px;
+    padding: 10px 5px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #1a2231;
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 800;
+    transition: .15s;
+}
+
+.btn:active {
+    transform: scale(.97);
+}
+
+.btn:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+}
+
+.primary {
+    background: linear-gradient(135deg,var(--cyan),#7ca4ff);
+    color: #06111b;
+    border: none;
+}
+
+.photo {
+    color: var(--cyan);
+    border-color: rgba(56,217,255,.4);
+}
+
+.record {
+    color: #ff8193;
+    border-color: rgba(255,82,108,.4);
+}
+
+.stop-record {
+    color: #ffc477;
+}
+
+.danger {
+    color: #ff8291;
+}
+
+/* SETTINGS */
+
+.settings {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.setting-row {
+    display: grid;
+    grid-template-columns: 105px 1fr 32px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.setting-row:last-child {
+    margin-bottom: 0;
+}
+
+.setting-row label {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .5px;
+}
+
+.setting-row output {
+    text-align: right;
+    color: var(--cyan);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+input[type=range] {
+    width: 100%;
+    accent-color: var(--cyan);
+    cursor: pointer;
+}
+
+/* FOOTER */
+
+.footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    color: #748094;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+#timer {
+    color: var(--red);
+    font-weight: 900;
+}
+
+/* ERROR */
+
+#error {
+    display: none;
+    position: fixed;
+    z-index: 20;
+    top: 75px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 30px);
+    max-width: 500px;
+    padding: 13px;
+    background: #34141c;
+    color: #ffb1bd;
+    border: 1px solid #8b3447;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* MOBILE */
+
+@media(max-width:600px) {
+    header {
+        padding: 13px;
+    }
+
+    .logo {
+        width: 36px;
+        height: 36px;
+        font-size: 20px;
+    }
+
+    .brand-title {
+        font-size: 12px;
+    }
+
+    .brand-sub {
+        font-size: 8px;
+    }
+
+    .live-tag {
+        font-size: 8px;
+        padding: 7px;
+    }
+
+    .panel {
+        width: calc(100% - 12px);
+        padding: 0 12px 12px;
+        max-height: 82dvh;
+    }
+
+    .button-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+
+    .primary {
+        grid-column: span 2;
+    }
+
+    .btn {
+        min-height: 43px;
+        font-size: 10px;
+    }
+
+    .setting-row {
+        grid-template-columns: 87px 1fr 25px;
+        gap: 7px;
+    }
+
+    .footer {
+        font-size: 8px;
+    }
+}
+
+@media(max-height:650px) {
+    .panel {
+        max-height: 88dvh;
+    }
+
+    .setting-row {
+        margin-bottom: 9px;
+    }
+
+    .settings {
+        margin-top: 10px;
+        padding-top: 10px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+<video id="video" autoplay playsinline muted></video>
+<div class="shade"></div>
+
+<header>
+    <div class="brand">
+        <div class="logo">A</div>
+        <div>
+            <div class="brand-title">ASCII VISION RGB</div>
+            <div class="brand-sub">MADE BY ALFAIZ</div>
+        </div>
+    </div>
+    <div class="live-tag">STUDIO EDITION</div>
+</header>
+
+<div id="message">
+    <div class="message-symbol">✦</div>
+    <h2>ASCII VISION RGB</h2>
+    <p>
+        Experience your camera in real-time RGB ASCII art.<br>
+        Start your camera to begin.
+    </p>
+</div>
+
+<div id="error"></div>
+
+<section class="panel" id="panel">
+
+    <div class="menu-handle" id="menuHandle">
+        <div class="handle-bar"></div>
+        <div class="handle-label" id="handleLabel">▲ SWIPE UP FOR CONTROLS</div>
+    </div>
+
+    <div class="panel-content">
+
+        <div class="panel-heading">
+            <div class="heading">CONTROL CENTER</div>
+            <div class="status">
+                <span class="dot" id="dot"></span>
+                <span id="status">CAMERA OFF</span>
+            </div>
+        </div>
+
+        <div class="button-grid">
+
+            <button type="button" class="btn primary" id="start">
+                ▶ START CAMERA
+            </button>
+
+            <button type="button" class="btn photo" id="photo" disabled>
+                ◉ TAKE PHOTO
+            </button>
+
+            <button type="button" class="btn record" id="record" disabled>
+                ● RECORD VIDEO
+            </button>
+
+            <button type="button" class="btn stop-record" id="stopRecord" disabled>
+                ■ STOP RECORDING
+            </button>
+
+            <button type="button" class="btn" id="switch" disabled>
+                ⇄ SWITCH CAMERA
+            </button>
+
+            <button type="button" class="btn danger" id="stopCamera" disabled>
+                ✕ STOP CAMERA
+            </button>
+
+        </div>
+
+        <div class="settings">
+
+            <div class="setting-row">
+                <label for="detail">DETAIL LEVEL</label>
+                <input id="detail" type="range" min="1" max="10" value="5">
+                <output id="detailValue">5</output>
+            </div>
+
+            <div class="setting-row">
+                <label for="brightness">BRIGHTNESS</label>
+                <input id="brightness" type="range" min="-60" max="60" value="0">
+                <output id="brightnessValue">0</output>
+            </div>
+
+            <div class="setting-row">
+                <label for="contrast">CONTRAST</label>
+                <input id="contrast" type="range" min="50" max="200" value="100">
+                <output id="contrastValue">100</output>
+            </div>
+
+        </div>
+
+        <div class="footer">
+            <span>MADE BY ALFAIZ</span>
+            <span id="timer">READY</span>
+            <span>RGB ENGINE</span>
+        </div>
+
+    </div>
+</section>
+
+<script>
+"use strict";
+
+// ======================================
+// ASCII VISION RGB — STUDIO EDITION
+// MADE BY ALFAIZ
+// ======================================
+
+const $ = id => document.getElementById(id);
+
+const canvas = $("canvas");
+const ctx = canvas.getContext("2d", {alpha:false});
+const video = $("video");
+
+const tempCanvas = document.createElement("canvas");
+const tempCtx = tempCanvas.getContext("2d", {
+    willReadFrequently:true
+});
+
+const panel = $("panel");
+const menuHandle = $("menuHandle");
+
+const chars =
+" .'`^,:;Il!i~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+
+let camera = null;
+let recorder = null;
+let recordingStream = null;
+let chunks = [];
+
+let running = false;
+let recording = false;
+let ready = false;
+
+let facingMode = "user";
+let raf = 0;
+let lastFrame = 0;
+let startTime = 0;
+let timer = null;
+
+let W = innerWidth;
+let H = innerHeight;
+let DPR = 1;
+
+let detail = 5;
+let brightness = 0;
+let contrast = 100;
+
+// ======================================
+// CANVAS SETUP
+// ======================================
+
+function resize() {
+
+    W = innerWidth;
+    H = innerHeight;
+
+    DPR = Math.min(devicePixelRatio || 1, 2);
+
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0,0,W,H);
+
+    ready = false;
+}
+
+addEventListener("resize",resize);
+resize();
+
+// ======================================
+// MENU OPEN / CLOSE
+// ======================================
+
+function openMenu() {
+
+    panel.classList.add("open");
+    $("handleLabel").textContent = "▼ SWIPE DOWN TO CLOSE";
+}
+
+function closeMenu() {
+
+    panel.classList.remove("open");
+    $("handleLabel").textContent = "▲ SWIPE UP FOR CONTROLS";
+}
+
+function toggleMenu() {
+
+    if(panel.classList.contains("open")) {
+        closeMenu();
+    } else {
+        openMenu();
+    }
+}
+
+let touchStartY = 0;
+let touchStartX = 0;
+
+menuHandle.addEventListener("touchstart",e => {
+
+    touchStartY = e.changedTouches[0].clientY;
+    touchStartX = e.changedTouches[0].clientX;
+
+},{passive:true});
+
+menuHandle.addEventListener("touchend",e => {
+
+    const dy = e.changedTouches[0].clientY-touchStartY;
+    const dx = e.changedTouches[0].clientX-touchStartX;
+
+    if(Math.abs(dy)>25 && Math.abs(dy)>Math.abs(dx)) {
+
+        if(dy<0) openMenu();
+        else closeMenu();
+
+    } else if(Math.abs(dy)<12) {
+
+        toggleMenu();
+    }
+
+},{passive:true});
+
+menuHandle.addEventListener("click",e => {
+    // Touch gestures are handled above.
+    // Click handles mouse and keyboard activation.
+    if(e.detail===0) toggleMenu();
+});
+
+menuHandle.setAttribute("role","button");
+menuHandle.setAttribute("tabindex","0");
+
+menuHandle.addEventListener("keydown",e => {
+
+    if(e.key==="Enter" || e.key===" ") {
+        e.preventDefault();
+        toggleMenu();
+    }
+});
+
+// ======================================
+// INTERFACE
+// ======================================
+
+function setStatus(type,text) {
+
+    $("dot").className = "dot";
+
+    if(type) $("dot").classList.add(type);
+
+    $("status").textContent = text;
+}
+
+function showError(text) {
+
+    $("error").style.display = "block";
+    $("error").textContent = text;
+}
+
+function hideError() {
+
+    $("error").style.display = "none";
+}
+
+// ======================================
+// CAMERA
+// ======================================
+
+async function startCamera() {
+
+    hideError();
+
+    $("start").disabled = true;
+    $("start").textContent = "STARTING...";
+
+    try {
+
+        if(!navigator.mediaDevices ||
+           !navigator.mediaDevices.getUserMedia) {
+
+            throw new Error(
+                "Camera requires HTTPS or a secure browser preview."
+            );
+        }
+
+        camera = await navigator.mediaDevices.getUserMedia({
+            audio:false,
+            video:{
+                facingMode:facingMode,
+                width:{ideal:1920},
+                height:{ideal:1080},
+                frameRate:{ideal:30}
+            }
+        });
+
+        video.srcObject = camera;
+        await video.play();
+
+        running = true;
+        ready = false;
+        lastFrame = 0;
+
+        $("message").style.display = "none";
+
+        $("start").textContent = "▶ CAMERA ACTIVE";
+        $("photo").disabled = true;
+        $("record").disabled = false;
+        $("stopCamera").disabled = false;
+        $("switch").disabled = false;
+
+        setStatus("live","CAMERA LIVE");
+
+        raf = requestAnimationFrame(render);
+
+    } catch(e) {
+
+        if(camera) {
+            camera.getTracks().forEach(track=>track.stop());
+            camera = null;
+        }
+
+        video.srcObject = null;
+
+        $("start").disabled = false;
+        $("start").textContent = "▶ START CAMERA";
+
+        showError("Camera error: " + e.message);
+        setStatus("","CAMERA OFF");
+    }
+}
+
+// ======================================
+// CAMERA SWITCH
+// ======================================
+
+async function switchCamera() {
+
+    if(!running) return;
+
+    hideError();
+
+    facingMode =
+        facingMode === "user" ? "environment" : "user";
+
+    const old = camera;
+
+    camera = null;
+
+    if(old) {
+        old.getTracks().forEach(track=>track.stop());
+    }
+
+    try {
+
+        camera = await navigator.mediaDevices.getUserMedia({
+            audio:false,
+            video:{
+                facingMode:facingMode,
+                width:{ideal:1920},
+                height:{ideal:1080},
+                frameRate:{ideal:30}
+            }
+        });
+
+        video.srcObject = camera;
+        await video.play();
+
+        ready = false;
+
+    } catch(e) {
+
+        showError("Could not switch camera: " + e.message);
+        stopCamera();
+    }
+}
+
+// ======================================
+// RGB ASCII RENDER ENGINE
+// ======================================
+
+function render(timestamp) {
+
+    if(!running) return;
+
+    raf = requestAnimationFrame(render);
+
+    if(timestamp-lastFrame < 33) return;
+
+    lastFrame = timestamp;
+
+    if(video.readyState < 2 ||
+       !video.videoWidth ||
+       !video.videoHeight) return;
+
+    // Level 1 = larger cells, lower detail.
+    // Level 10 = smaller cells, higher detail.
+    const cell = 17-detail;
+
+    const fontSize = cell*1.45;
+
+    const cols = Math.max(1,Math.floor(W/cell));
+    const rows = Math.max(1,Math.floor(H/fontSize));
+
+    tempCanvas.width = cols;
+    tempCanvas.height = rows;
+
+    const vr = video.videoWidth/video.videoHeight;
+    const cr = cols/rows;
+
+    let sx=0, sy=0, sw=video.videoWidth, sh=video.videoHeight;
+
+    if(vr>cr) {
+        sw=video.videoHeight*cr;
+        sx=(video.videoWidth-sw)/2;
+    } else {
+        sh=video.videoWidth/cr;
+        sy=(video.videoHeight-sh)/2;
+    }
+
+    tempCtx.save();
+
+    if(facingMode==="user") {
+        tempCtx.translate(cols,0);
+        tempCtx.scale(-1,1);
+    }
+
+    tempCtx.drawImage(
+        video,sx,sy,sw,sh,0,0,cols,rows
+    );
+
+    tempCtx.restore();
+
+    const pixels = tempCtx.getImageData(
+        0,0,cols,rows
+    ).data;
+
+    ctx.fillStyle="#000";
+    ctx.fillRect(0,0,W,H);
+
+    ctx.font=`600 ${fontSize}px monospace`;
+    ctx.textBaseline="top";
+    ctx.textAlign="left";
+
+    const cw=W/cols;
+    const ch=H/rows;
+
+    for(let y=0;y<rows;y++) {
+
+        for(let x=0;x<cols;x++) {
+
+            const i=(y*cols+x)*4;
+
+            let r=pixels[i];
+            let g=pixels[i+1];
+            let b=pixels[i+2];
+
+            r+=brightness;
+            g+=brightness;
+            b+=brightness;
+
+            const factor=contrast/100;
+
+            r=(r-128)*factor+128;
+            g=(g-128)*factor+128;
+            b=(b-128)*factor+128;
+
+            r=Math.max(0,Math.min(255,r));
+            g=Math.max(0,Math.min(255,g));
+            b=Math.max(0,Math.min(255,b));
+
+            const lum=(r*.299+g*.587+b*.114)/255;
+
+            const index=Math.min(
+                chars.length-1,
+                Math.floor(lum*(chars.length-1))
+            );
+
+            ctx.fillStyle=`rgb(${r|0},${g|0},${b|0})`;
+
+            ctx.fillText(
+                chars[index],
+                x*cw,
+                y*ch
+            );
+        }
+    }
+
+    ready=true;
+    $("photo").disabled=false;
+}
+
+// ======================================
+// PHOTO EXPORT
+// ======================================
+
+function takePhoto() {
+
+    if(!running || !ready) return;
+
+    try {
+
+        canvas.toBlob(blob=>{
+
+            if(!blob) {
+                showError("Could not create photo.");
+                return;
+            }
+
+            const url=URL.createObjectURL(blob);
+            const a=document.createElement("a");
+
+            a.href=url;
+            a.download="Alfaiz_ASCII_Photo_"+Date.now()+".png";
+
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+
+            setTimeout(()=>URL.revokeObjectURL(url),30000);
+
+        },"image/png");
+
+    } catch(e) {
+        showError("Photo error: "+e.message);
+    }
+}
+
+// ======================================
+// VIDEO RECORDING
+// ======================================
+
+function startRecording() {
+    if(!running || !ready || recording) return;
+
+    hideError();
+
+    if(!window.MediaRecorder || !canvas.captureStream) {
+        showError("Video recording is not supported by this browser.");
+        return;
+    }
+
+    try {
+
+        recordingStream=canvas.captureStream(30);
+
+        const types=[
+            "video/webm;codecs=vp9",
+            "video/webm;codecs=vp8",
+            "video/webm"
+        ];
+
+        let mime="";
+
+        for(const type of types) {
+            if(MediaRecorder.isTypeSupported(type)) {
+                mime=type;
+                break;
+            }
+        }
+
+        const options={
+            videoBitsPerSecond:12000000
+        };
+
+        if(mime) options.mimeType=mime;
+
+        recorder=new MediaRecorder(recordingStream,options);
+
+        chunks=[];
+
+        recorder.ondataavailable=e=>{
+            if(e.data && e.data.size>0) {
+                chunks.push(e.data);
+            }
+        };
+
+        recorder.onerror=e=>{
+            showError("Recording error: "+(e.error?.message || "Unknown error"));
+        };
+
+        recorder.onstop=saveVideo;
+
+        recorder.start(1000);
+
+        recording=true;
+        startTime=Date.now();
+
+        $("record").disabled=true;
+        $("stopRecord").disabled=false;
+
+        setStatus("recording","RECORDING");
+
+        updateTimer();
+        timer=setInterval(updateTimer,1000);
+
+    } catch(e) {
+
+        showError("Could not start recording: "+e.message);
+
+        if(recordingStream) {
+            recordingStream.getTracks().forEach(t=>t.stop());
+            recordingStream=null;
+        }
+
+        recording=false;
+    }
+              }
+  // ======================================
+// SAVE VIDEO
+// ======================================
+
+function saveVideo() {
+
+    const blob = new Blob(chunks, {
+        type: recorder?.mimeType || "video/webm"
+    });
+
+    if (blob.size > 0) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+
+        a.href = url;
+        a.download = "Alfaiz_ASCII_Video_" + Date.now() + ".webm";
+
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } else {
+        showError("The recording was empty. Please try again.");
+    }
+
+    chunks = [];
+
+    if (recordingStream) {
+        recordingStream.getTracks().forEach(t => t.stop());
+        recordingStream = null;
+    }
+
+    recording = false;
+
+    clearInterval(timer);
+    timer = null;
+
+    $("stopRecord").disabled = true;
+    $("record").disabled = !running;
+    $("timer").textContent = "READY";
+
+    if (running) {
+        setStatus("live", "CAMERA LIVE");
+    } else {
+        setStatus("", "CAMERA OFF");
+    }
+
+    recorder = null;
+              }
+  // ======================================
+// STOP RECORDING
+// ======================================
+
+function stopRecording() {
+
+    if (recorder && recorder.state !== "inactive") {
+        $("stopRecord").disabled = true;
+        $("stopRecord").textContent = "SAVING...";
+
+        recorder.stop();
+
+        $("stopRecord").textContent = "■ STOP RECORDING";
+    }
+}
+
+
+// ======================================
+// RECORDING TIMER
+// ======================================
+
+function updateTimer() {
+
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+
+    const min = String(Math.floor(elapsed / 60)).padStart(2, "0");
+    const sec = String(elapsed % 60).padStart(2, "0");
+
+    $("timer").textContent = "● " + min + ":" + sec;
+}
+  // ======================================
+// STOP CAMERA
+// ======================================
+
+function stopCamera() {
+
+    running = false;
+    ready = false;
+
+    cancelAnimationFrame(raf);
+
+    if (recording && recorder && recorder.state !== "inactive") {
+        stopRecording();
+    }
+
+    if (camera) {
+        camera.getTracks().forEach(track => track.stop());
+        camera = null;
+    }
+
+    video.srcObject = null;
+
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+
+    $("start").disabled = false;
+    $("start").textContent = "▶ START CAMERA";
+
+    $("photo").disabled = true;
+    $("record").disabled = true;
+    $("switch").disabled = true;
+    $("stopCamera").disabled = true;
+
+    $("message").style.display = "block";
+
+    $("message").innerHTML =
+        '<div class="message-symbol">✦</div>' +
+        '<h2>ASCII VISION RGB</h2>' +
+        '<p>Camera stopped.<br>Start your camera to continue.</p>';
+
+    if (!recording) {
+        setStatus("", "CAMERA OFF");
+    }
+}
+
+
+// ======================================
+// SLIDER CONTROLS
+// ======================================
+
+$("detail").addEventListener("input", e => {
+    detail = Number(e.target.value);
+    $("detailValue").textContent = detail;
+    ready = false;
+});
+
+$("brightness").addEventListener("input", e => {
+    brightness = Number(e.target.value);
+    $("brightnessValue").textContent = brightness;
+});
+
+$("contrast").addEventListener("input", e => {
+    contrast = Number(e.target.value);
+    $("contrastValue").textContent = contrast;
+});
+
+
+// ======================================
+// BUTTON EVENTS
+// ======================================
+
+$("start").addEventListener("click", startCamera);
+$("photo").addEventListener("click", takePhoto);
+$("record").addEventListener("click", startRecording);
+$("stopRecord").addEventListener("click", stopRecording);
+$("switch").addEventListener("click", switchCamera);
+$("stopCamera").addEventListener("click", stopCamera);
+
+
+// ======================================
+// KEYBOARD SHORTCUT
+// ======================================
+
+document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && running) {
+        stopCamera();
+    }
+});
+
+
+// ======================================
+// INITIAL STATUS
+// ======================================
+
+setStatus("", "CAMERA OFF");
+
+</script>
+</body>
+</html>
